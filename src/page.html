@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oxter</title>
+<!--
+  Oxter. Christmas 2026.
+
+  One file, no network. It keeps your computer's time; the village keeps its own.
+  To stand in some other night, put a date on the end of the address: #at=2026-12-31T23:52
+
+  Star positions: Hipparcos, by way of d3-celestial (c) 2015 Olaf Frohn, BSD 3-clause.
+  Typeface: Alegreya, (c) 2011 The Alegreya Project Authors, SIL Open Font License 1.1.
+-->
+<style>
+@font-face{font-family:Alegreya;font-weight:400;src:url(data:font/woff2;base64,%%F400%%) format("woff2")}
+@font-face{font-family:Alegreya;font-weight:400;font-style:italic;src:url(data:font/woff2;base64,%%F400I%%) format("woff2")}
+@font-face{font-family:Alegreya;font-weight:700;src:url(data:font/woff2;base64,%%F700%%) format("woff2")}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b1330;color:#e9edf8;font:400 19px/1.5 Alegreya,"Palatino Linotype",Georgia,serif}
+[hidden]{display:none!important}
+#stage{position:fixed;inset:0;touch-action:none}
+#v{position:absolute;inset:0;width:100%;height:100%;display:block}
+.spot{position:absolute;left:0;top:0;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer;border-radius:3px;-webkit-tap-highlight-color:transparent}
+.spot::after{content:attr(data-name);position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);white-space:nowrap;font-size:16px;line-height:1.3;padding:2px 9px 3px;border-radius:3px;background:rgba(8,13,34,.82);opacity:0;pointer-events:none;transition:opacity .15s}
+.spot.lit::after{color:#ffdc9c}
+.spot:hover,.spot:focus-visible{z-index:3}
+.spot:hover::after,.spot:focus-visible::after{opacity:1}
+.spot:focus{outline:0}.spot:focus-visible{outline:2px solid #ffdc9c;outline-offset:3px}
+.reading .spot{pointer-events:none}.reading .spot::after{opacity:0}
+#foot,#loose,#bell{position:absolute;bottom:14px;font-size:16px;line-height:1.3;color:#e9edf8;text-shadow:0 1px 4px #0a1030,0 0 12px #0a1030;transition:opacity .4s}
+#foot{left:22px;margin:0}
+#loose{left:50%;transform:translateX(-50%)}#bell{right:22px}
+#loose,#bell{background:none;border:0;padding:4px 6px;margin:-4px -6px;font-family:inherit;cursor:pointer;opacity:.85}
+#loose:hover,#bell:hover{opacity:1;text-decoration:underline;text-underline-offset:3px}
+#loose:focus-visible,#bell:focus-visible{outline:2px solid #ffdc9c}
+#hint,#said{position:absolute;left:50%;transform:translateX(-50%);bottom:56px;margin:0;max-width:min(38em,88vw);text-align:center;text-wrap:balance;pointer-events:none;transition:opacity .6s;padding:7px 18px 9px;border-radius:4px;background:rgba(8,13,34,.8)}
+#said{opacity:0;font-size:21px}#said.in{opacity:1}
+#hint.gone{opacity:0}
+.reading #foot,.reading #bell{opacity:0}
+/* an open window: the reading light is the lamp in the room */
+#room{position:fixed;top:0;bottom:0;right:0;width:min(47vw,680px);display:flex;align-items:center;justify-content:center;padding:28px 40px 28px 0;pointer-events:none;opacity:0;transition:opacity .4s .12s}
+#room.left{right:auto;left:0;padding:28px 0 28px 40px}
+#room.in{opacity:1}
+#pane{pointer-events:auto;position:relative;width:100%;max-height:100%;overflow:auto;color:#3a2016;padding:34px 44px 30px;border:9px solid #f3ece0;border-radius:2px;
+ background:radial-gradient(120% 90% at 50% 38%,#fff0c9 0,#fbdc9f 52%,#eeb870 100%);box-shadow:0 0 0 1px rgba(58,32,22,.35),0 0 110px 26px rgba(255,190,100,.34),0 24px 60px rgba(4,8,28,.5);scrollbar-width:thin;scrollbar-color:#b87a42 transparent}
+.red #pane{color:#ffd9cc;border-color:#4a1a20;background:radial-gradient(120% 90% at 50% 38%,#8e1f1f 0,#6a141a 55%,#430b14 100%);box-shadow:0 0 110px 26px rgba(255,60,44,.26),0 24px 60px rgba(4,8,28,.5)}
+#name{font-size:31px;line-height:1.15;font-weight:700;margin:0;padding-right:40px;outline:0}
+#where{margin:2px 0 18px;font-style:italic;font-size:19px;opacity:.82}
+#text p{margin:0 0 .72em;font-size:20.5px;line-height:1.47;text-wrap:pretty}
+#text p:last-child{margin-bottom:0}#text h3{font-size:23px;margin:0 0 .4em}#text hr{border:0;border-top:1px solid #b87a42;margin:20px 0}
+#close{position:absolute;right:16px;top:14px;width:40px;height:40px;border:0;background:none;color:inherit;cursor:pointer;opacity:.7;border-radius:50%}
+#close:hover{opacity:1}#close:focus-visible,.wind button:focus-visible{outline:2px solid currentColor}
+#close svg{width:18px;height:18px;stroke:currentColor;stroke-width:2;fill:none}
+#dial{display:block;width:min(300px,42vh,100%);margin:0 auto 14px;cursor:grab;touch-action:none;user-select:none}#dial:active{cursor:grabbing}
+.rim{fill:#4a3530}.face{fill:#fffaf0}#dial line{stroke:#3a2016}#dial .m{stroke-width:.9}#dial .h{stroke-width:2.6}#dial text{font:700 17px Alegreya,serif;text-anchor:middle;fill:#3a2016}#hh,#mh,.pin{fill:#2a1712}
+.wind{display:flex;justify-content:center;gap:10px;margin:0 0 18px;flex-wrap:wrap}
+.wind button{font:inherit;font-size:18px;color:#3a2016;background:rgba(255,250,235,.55);border:1px solid #a86d3c;border-radius:3px;padding:3px 13px 5px;cursor:pointer}.wind button:hover{background:#fffaf0}
+@media (max-width:759px){#room,#room.left{left:0;right:0;top:auto;width:auto;padding:0;max-height:66vh}#pane{max-height:66vh;padding:22px 24px;border-width:7px}#text p{font-size:18.5px}#name{font-size:26px}#foot{font-size:14px;left:14px;max-width:60vw}#bell{right:14px}#loose{bottom:44px}#hint,#said{bottom:84px;width:88vw}}
+@media (max-height:760px) and (min-width:760px){#room,#room.left{padding-top:14px;padding-bottom:14px}#pane{padding:24px 36px 22px}#text p{font-size:19px;line-height:1.42}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main id="stage">
+<canvas id="v" role="img" aria-label="A village on a hillside above a river, at the hour it is where you are."></canvas>
+<div id="spots"></div>
+<p id="hint">Where there’s a light on, you can look in.</p>
+<p id="said" role="status"></p>
+<p id="foot"></p>
+<button id="loose" type="button" hidden>You’ve wound the clock. Let it go.</button>
+<button id="bell" type="button" aria-pressed="false">bell: off</button>
+</main>
+<section id="room" hidden aria-labelledby="name"><div id="pane"><button id="close" type="button" aria-label="Close"><svg viewBox="0 0 18 18"><path d="M3 3l12 12M15 3L3 15"/></svg></button><h2 id="name" tabindex="-1"></h2><p id="where"></p><div id="text"></div></div></section>
+<script>
+(() => {
+'use strict';
+const STARS = '%%STARS%%';
+%%JS%%
+})();
+</script>
+</body>
+</html>

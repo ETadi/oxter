@@ -1,0 +1,15 @@
+{
+  "name": "oxter",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test/sky.mjs && node test/village.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/alegreya": "5.3.1",
+    "astronomy-engine": "2.1.19",
+    "d3-celestial": "0.7.35",
+    "playwright": "1.63.0"
+  }
+}
